@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Start a Transaction — TrustBridge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --navy: #0d2b52;
+      --navy-deep: #071a35;
+      --navy-mid: #163a6e;
+      --blue: #1a5faa;
+      --blue-bright: #2477d4;
+      --teal: #0ea8a8;
+      --white: #ffffff;
+      --off-white: #f4f7fb;
+      --light-gray: #e8edf5;
+      --text-dark: #0d1f3c;
+      --text-mid: #4a5568;
+      --text-light: #8a99b3;
+      --gold: #c99a2e;
+      --green: #27a85e;
+      --red: #e53e3e;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text-dark);
+      background: var(--off-white);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 1000;
+      background: var(--navy-deep);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 68px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--blue-bright), var(--teal));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { width: 20px; height: 20px; fill: white; }
+    .logo-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem; font-weight: 700; color: var(--white);
+    }
+    .logo-text span { color: var(--teal); }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-link {
+      font-size: 0.85rem; color: rgba(255,255,255,0.6);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .nav-link:hover { color: white; }
+
+    /* ── PAGE LAYOUT ── */
+    .page-wrap {
+      padding-top: 68px;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── PROGRESS HEADER ── */
+    .progress-header {
+      background: white;
+      border-bottom: 1px solid var(--light-gray);
+      padding: 0;
+    }
+    .progress-header-inner {
+      max-width: 860px; margin: 0 auto; padding: 0 2rem;
+    }
+    .steps-bar {
+      display: flex; align-items: stretch;
+      gap: 0;
+    }
+    .step-tab {
+      flex: 1;
+      display: flex; align-items: center; gap: 12px;
+      padding: 1.1rem 0;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.25s;
+      padding-right: 1.5rem;
+    }
+    .step-tab + .step-tab { padding-left: 1.5rem; border-left: 1px solid var(--light-gray); }
+    .step-tab.active { border-bottom-color: var(--blue-bright); }
+    .step-tab.done { border-bottom-color: var(--green); }
+    .step-tab.locked { opacity: 0.4; cursor: not-allowed; }
+    .step-bubble {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700;
+      background: var(--light-gray); color: var(--text-mid);
+      transition: all 0.25s;
+    }
+    .step-tab.active .step-bubble { background: var(--blue-bright); color: white; }
+    .step-tab.done .step-bubble { background: var(--green); color: white; }
+    .step-tab-label { font-size: 0.82rem; font-weight: 600; color: var(--text-mid); transition: color 0.25s; }
+    .step-tab.active .step-tab-label { color: var(--navy); }
+    .step-tab.done .step-tab-label { color: var(--green); }
+    .step-tab-sub { font-size: 0.73rem; color: var(--text-light); font-weight: 400; }
+
+    /* ── MAIN ── */
+    .main {
+      flex: 1;
+      max-width: 860px; margin: 0 auto;
+      padding: 2.5rem 2rem 4rem;
+      width: 100%;
+    }
+
+    /* ── STEP PANELS ── */
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    .panel-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.7rem; font-weight: 700;
+      color: var(--navy); margin-bottom: 0.4rem;
+    }
+    .panel-sub {
+      font-size: 0.9rem; color: var(--text-mid);
+      margin-bottom: 2rem; line-height: 1.6;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: white;
+      border: 1px solid var(--light-gray);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+    .card-title {
+      font-size: 0.95rem; font-weight: 700;
+      color: var(--navy); margin-bottom: 1.2rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title-icon {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: rgba(26,95,170,0.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem;
+    }
+
+    /* ── CATEGORY GRID (Step 1) ── */
+    .category-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    .cat-option {
+      border: 2px solid var(--light-gray);
+      border-radius: 12px;
+      padding: 1.2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--off-white);
+    }
+    .cat-option:hover { border-color: var(--blue-bright); background: rgba(36,119,212,0.04); }
+    .cat-option.selected { border-color: var(--blue-bright); background: rgba(36,119,212,0.07); box-shadow: 0 0 0 3px rgba(36,119,212,0.12); }
+    .cat-option-icon { font-size: 1.8rem; margin-bottom: 0.5rem; pointer-events: none; }
+    .cat-option-label { font-size: 0.8rem; font-weight: 600; color: var(--navy); pointer-events: none; }
+
+    /* ── FORM ELEMENTS ── */
+    .form-row { display: grid; gap: 1rem; margin-bottom: 1.2rem; }
+    .form-row.cols-2 { grid-template-columns: 1fr 1fr; }
+    .form-row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 0.82rem; font-weight: 600; color: var(--navy); }
+    label .optional { font-weight: 400; color: var(--text-light); font-size: 0.75rem; }
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    input[type="tel"],
+    select, textarea {
+      width: 100%; padding: 0.7rem 0.9rem;
+      border: 1.5px solid var(--light-gray);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem; color: var(--text-dark);
+      background: white;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue-bright);
+      box-shadow: 0 0 0 3px rgba(36,119,212,0.1);
+    }
+    input.error, select.error { border-color: var(--red); }
+    .field-error { font-size: 0.75rem; color: var(--red); margin-top: 2px; display: none; }
+    .field-error.show { display: block; }
+    textarea { resize: vertical; min-height: 90px; }
+    .input-prefix-wrap { position: relative; }
+    .input-prefix { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); font-size: 0.9rem; font-weight: 600; color: var(--text-mid); pointer-events: none; }
+    .input-prefix-wrap input { padding-left: 1.8rem; }
+
+    /* ── ROLE SELECTOR ── */
+    .role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .role-card { border: 2px solid var(--light-gray); border-radius: 12px; padding: 1.4rem; cursor: pointer; transition: all 0.2s; background: var(--off-white); }
+    .role-card:hover { border-color: var(--blue-bright); }
+    .role-card.selected { border-color: var(--blue-bright); background: rgba(36,119,212,0.05); }
+    .role-card-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    .role-card-title { font-size: 0.92rem; font-weight: 700; color: var(--navy); margin-bottom: 0.3rem; }
+    .role-card-desc { font-size: 0.78rem; color: var(--text-mid); line-height: 1.5; }
+    .role-radio { display: none; }
+
+    /* ── CURRENCY ROW ── */
+    .currency-prefix { display: flex; gap: 0; }
+    .currency-prefix select { width: 90px; border-radius: 8px 0 0 8px; border-right: none; flex-shrink: 0; }
+    .currency-prefix input { border-radius: 0 8px 8px 0; flex: 1; }
+
+    /* ── INSPECTION PERIOD ── */
+    .inspection-options { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+    .inspection-pill {
+      padding: 0.5rem 1rem;
+      border: 2px solid var(--light-gray);
+      border-radius: 50px;
+      font-size: 0.82rem; font-weight: 600;
+      color: var(--text-mid);
+      cursor: pointer; transition: all 0.2s;
+      background: white;
+    }
+    .inspection-pill:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
+    .inspection-pill.selected { border-color: var(--blue-bright); background: var(--blue-bright); color: white; }
+
+    /* ── FEE SUMMARY CARD ── */
+    .fee-summary {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      border-radius: 16px; padding: 1.8rem;
+      color: white; margin-bottom: 1.5rem;
+    }
+    .fee-summary-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); margin-bottom: 1.2rem; }
+    .fee-row { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.87rem; }
+    .fee-row:last-child { border-bottom: none; }
+    .fee-label { color: rgba(255,255,255,0.65); }
+    .fee-value { font-weight: 600; color: white; }
+    .fee-value.teal { color: var(--teal); }
+    .fee-total-row { display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; margin-top: 0.5rem; }
+    .fee-total-label { font-size: 0.85rem; color: rgba(255,255,255,0.5); }
+    .fee-total-value { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 700; color: white; }
+    .fee-note { font-size: 0.75rem; color: rgba(255,255,255,0.35); margin-top: 0.7rem; line-height: 1.5; }
+
+    /* ── WHO PAYS FEE ── */
+    .fee-split-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
+    .fee-split-card { border: 2px solid var(--light-gray); border-radius: 10px; padding: 1rem; text-align: center; cursor: pointer; transition: all 0.2s; background: white; }
+    .fee-split-card:hover { border-color: var(--blue-bright); }
+    .fee-split-card.selected { border-color: var(--blue-bright); background: rgba(36,119,212,0.05); }
+    .fee-split-title { font-size: 0.82rem; font-weight: 700; color: var(--navy); margin-bottom: 0.3rem; }
+    .fee-split-desc { font-size: 0.72rem; color: var(--text-mid); }
+
+    /* ── REVIEW SECTION (Step 4) ── */
+    .review-grid { display: flex; flex-direction: column; gap: 0; }
+    .review-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 0.9rem 0; border-bottom: 1px solid var(--light-gray); }
+    .review-item:last-child { border-bottom: none; }
+    .review-key { font-size: 0.82rem; color: var(--text-mid); font-weight: 500; }
+    .review-val { font-size: 0.88rem; color: var(--navy); font-weight: 600; text-align: right; max-width: 60%; }
+    .review-edit { font-size: 0.75rem; color: var(--blue-bright); cursor: pointer; text-decoration: underline; margin-left: 8px; white-space: nowrap; }
+
+    /* ── AGREEMENT ── */
+    .agreement-box {
+      background: var(--off-white);
+      border: 1px solid var(--light-gray);
+      border-radius: 12px; padding: 1.5rem;
+      max-height: 180px; overflow-y: auto;
+      font-size: 0.8rem; color: var(--text-mid);
+      line-height: 1.7; margin-bottom: 1.2rem;
+    }
+    .agreement-box h4 { color: var(--navy); margin-bottom: 0.5rem; font-size: 0.85rem; }
+    .checkbox-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 1rem; }
+    .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; accent-color: var(--blue-bright); }
+    .checkbox-row label { font-size: 0.85rem; color: var(--text-mid); line-height: 1.5; cursor: pointer; }
+    .checkbox-row label a { color: var(--blue-bright); }
+
+    /* ── SUCCESS PANEL (Step 5) ── */
+    .success-panel { text-align: center; padding: 3rem 2rem; }
+    .success-icon {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--green), #36c772);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; margin: 0 auto 1.5rem;
+      box-shadow: 0 8px 32px rgba(39,168,94,0.3);
+      animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .success-title { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--navy); margin-bottom: 0.5rem; }
+    .success-sub { font-size: 1rem; color: var(--text-mid); line-height: 1.7; max-width: 480px; margin: 0 auto 2rem; }
+    .tx-id-box {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--off-white);
+      border: 1px solid var(--light-gray);
+      border-radius: 10px; padding: 0.8rem 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .tx-id-label { font-size: 0.8rem; color: var(--text-mid); }
+    .tx-id-value { font-size: 1rem; font-weight: 700; color: var(--navy); font-family: monospace; }
+    .copy-btn { font-size: 0.75rem; color: var(--blue-bright); cursor: pointer; padding: 4px 8px; border: 1px solid rgba(36,119,212,0.3); border-radius: 6px; transition: all 0.2s; }
+    .copy-btn:hover { background: rgba(36,119,212,0.08); }
+    .success-actions { display: flex; gap: 1rem; justify-content: center; }
+
+    /* ── NAVIGATION BUTTONS ── */
+    .nav-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; }
+    .btn-back { padding: 0.8rem 1.8rem; background: transparent; border: 1.5px solid var(--light-gray); border-radius: 8px; color: var(--text-mid); font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+    .btn-back:hover { border-color: var(--text-mid); color: var(--text-dark); }
+    .btn-next { padding: 0.85rem 2.2rem; background: linear-gradient(135deg, var(--blue-bright), var(--blue)); border: none; border-radius: 8px; color: white; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(36,119,212,0.35); }
+    .btn-next:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(36,119,212,0.45); }
+    .btn-submit { padding: 0.85rem 2.2rem; background: linear-gradient(135deg, var(--green), #1d9050); border: none; border-radius: 8px; color: white; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 20px rgba(39,168,94,0.35); display: flex; align-items: center; gap: 8px; }
+    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(39,168,94,0.45); }
+    .btn-primary-full { padding: 0.85rem 2rem; background: linear-gradient(135deg, var(--blue-bright), var(--blue)); border: none; border-radius: 8px; color: white; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(36,119,212,0.3); }
+    .btn-primary-full:hover { transform: translateY(-1px); }
+    .btn-outline { padding: 0.85rem 2rem; background: transparent; border: 1.5px solid var(--light-gray); border-radius: 8px; color: var(--text-mid); font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+    .btn-outline:hover { border-color: var(--navy); color: var(--navy); }
+
+    /* ── INFO BADGE ── */
+    .info-badge { display: flex; align-items: flex-start; gap: 10px; background: rgba(36,119,212,0.06); border: 1px solid rgba(36,119,212,0.15); border-radius: 10px; padding: 1rem; margin-bottom: 1.2rem; }
+    .info-badge-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .info-badge p { font-size: 0.82rem; color: var(--text-mid); line-height: 1.6; }
+    .info-badge strong { color: var(--navy); }
+
+    /* ── MISC ── */
+    .section-divider { border: none; border-top: 1px solid var(--light-gray); margin: 1.5rem 0; }
+    .helper-text { font-size: 0.77rem; color: var(--text-light); margin-top: 4px; line-height: 1.5; }
+
+    @media (max-width: 700px) {
+      .category-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-row.cols-2, .form-row.cols-3 { grid-template-columns: 1fr; }
+      .role-selector { grid-template-columns: 1fr; }
+      .fee-split-options { grid-template-columns: 1fr; }
+      .steps-bar { overflow-x: auto; }
+      .step-tab-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5L12 1zm0 4.9l5 2.23V11c0 3.46-2.38 6.69-5 7.93-2.62-1.24-5-4.47-5-7.93V8.13L12 5.9z"/></svg>
+      </div>
+      <span class="logo-text">Trust<span>Bridge</span></span>
+    </a>
+    <div class="nav-right">
+      <a href="index.html" class="nav-link">← Back to Home</a>
+    </div>
+  </div>
+</nav>
+
+<!-- PROGRESS BAR -->
+<div class="page-wrap">
+  <div class="progress-header">
+    <div class="progress-header-inner">
+      <div class="steps-bar">
+        <div class="step-tab active" data-step="1" onclick="goToStep(1)">
+          <div class="step-bubble">1</div>
+          <div>
+            <div class="step-tab-label">Transaction Type</div>
+            <div class="step-tab-sub">What are you transacting?</div>
+          </div>
+        </div>
+        <div class="step-tab locked" data-step="2" onclick="goToStep(2)">
+          <div class="step-bubble">2</div>
+          <div>
+            <div class="step-tab-label">Details</div>
+            <div class="step-tab-sub">Amount & description</div>
+          </div>
+        </div>
+        <div class="step-tab locked" data-step="3" onclick="goToStep(3)">
+          <div class="step-bubble">3</div>
+          <div>
+            <div class="step-tab-label">Your Details</div>
+            <div class="step-tab-sub">Your info & role</div>
+          </div>
+        </div>
+        <div class="step-tab locked" data-step="4" onclick="goToStep(4)">
+          <div class="step-bubble">4</div>
+          <div>
+            <div class="step-tab-label">Review & Submit</div>
+            <div class="step-tab-sub">Confirm everything</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- ═══ STEP 1: TRANSACTION TYPE ═══ -->
+    <div class="step-panel active" id="panel-1">
+      <h1 class="panel-title">What are you transacting?</h1>
+      <p class="panel-sub">Select the category that best describes your transaction. This helps us apply the right protections and terms.</p>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">🏷️</div>
+          Select a Transaction Category
+        </div>
+        <div class="category-grid" id="categoryGrid">
+          <div class="cat-option" data-value="domain">
+            <div class="cat-option-icon">🌐</div>
+            <div class="cat-option-label">Domain Name</div>
+          </div>
+          <div class="cat-option" data-value="real-estate">
+            <div class="cat-option-icon">🏠</div>
+            <div class="cat-option-label">Real Estate</div>
+          </div>
+          <div class="cat-option" data-value="vehicle">
+            <div class="cat-option-icon">🚗</div>
+            <div class="cat-option-label">Motor Vehicle</div>
+          </div>
+          <div class="cat-option" data-value="tech">
+            <div class="cat-option-icon">💻</div>
+            <div class="cat-option-label">Tech / Software</div>
+          </div>
+          <div class="cat-option" data-value="luxury">
+            <div class="cat-option-icon">💎</div>
+            <div class="cat-option-label">Luxury Goods</div>
+          </div>
+          <div class="cat-option" data-value="business">
+            <div class="cat-option-icon">🏢</div>
+            <div class="cat-option-label">Business Sale</div>
+          </div>
+          <div class="cat-option" data-value="digital">
+            <div class="cat-option-icon">🎨</div>
+            <div class="cat-option-label">Digital Assets</div>
+          </div>
+          <div class="cat-option" data-value="services">
+            <div class="cat-option-icon">🔧</div>
+            <div class="cat-option-label">Services</div>
+          </div>
+        </div>
+        <p id="cat-error" class="field-error" style="margin-top:10px;">Please select a transaction category.</p>
+      </div>
+
+      <div class="info-badge">
+        <span class="info-badge-icon">ℹ️</span>
+        <p>Not sure which category fits? <strong>General Merchandise</strong> covers most physical goods. You can add notes in the details step. Our team reviews all transactions before funds are collected.</p>
+      </div>
+
+      <div class="nav-buttons">
+        <div></div>
+        <button class="btn-next" onclick="nextStep(1)">
+          Continue <span>→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 2: TRANSACTION DETAILS ═══ -->
+    <div class="step-panel" id="panel-2">
+      <h1 class="panel-title">Transaction Details</h1>
+      <p class="panel-sub">Tell us about the specifics of the deal — the amount, what's being transacted, and how long the inspection period will be.</p>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">💰</div>
+          Amount & Currency
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Transaction Amount</label>
+            <div class="currency-prefix">
+              <select id="currency">
+                <option value="USD">USD $</option>
+                <option value="CAD">CAD $</option>
+                <option value="GBP">GBP £</option>
+                <option value="EUR">EUR €</option>
+                <option value="AUD">AUD $</option>
+              </select>
+              <input type="number" id="amount" placeholder="0.00" min="1" step="0.01" oninput="updateFee()" />
+            </div>
+            <span class="field-error" id="amount-error">Please enter a valid transaction amount.</span>
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="payment-method">
+              <option value="">Select payment method...</option>
+              <option value="wire">Wire Transfer</option>
+              <option value="ach">ACH / Bank Transfer</option>
+              <option value="card">Credit / Debit Card</option>
+              <option value="crypto">Cryptocurrency</option>
+            </select>
+            <span class="field-error" id="payment-error">Please select a payment method.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">📝</div>
+          Description
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Transaction Title</label>
+            <input type="text" id="tx-title" placeholder="e.g. Sale of premium-domain.com" />
+            <span class="field-error" id="title-error">Please enter a transaction title.</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Description <span class="optional">(optional but recommended)</span></label>
+            <textarea id="tx-desc" placeholder="Describe what is being bought or sold, any important conditions, delivery method, etc."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">🔍</div>
+          Inspection Period
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-mid); margin-bottom:1rem; line-height:1.6;">
+          After the seller delivers, how many days does the buyer have to inspect before TrustBridge releases funds?
+        </p>
+        <div class="inspection-options" id="inspectionOptions">
+          <div class="inspection-pill" data-value="1" onclick="selectInspection(this)">1 Day</div>
+          <div class="inspection-pill selected" data-value="3" onclick="selectInspection(this)">3 Days</div>
+          <div class="inspection-pill" data-value="5" onclick="selectInspection(this)">5 Days</div>
+          <div class="inspection-pill" data-value="7" onclick="selectInspection(this)">7 Days</div>
+          <div class="inspection-pill" data-value="14" onclick="selectInspection(this)">14 Days</div>
+          <div class="inspection-pill" data-value="30" onclick="selectInspection(this)">30 Days</div>
+        </div>
+      </div>
+
+      <!-- Fee Preview -->
+      <div class="fee-summary" id="feeSummary">
+        <div class="fee-summary-title">Estimated Fee Breakdown</div>
+        <div class="fee-row">
+          <span class="fee-label">Transaction Amount</span>
+          <span class="fee-value" id="fee-amount-display">$0.00</span>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">TrustBridge Escrow Fee</span>
+          <span class="fee-value teal" id="fee-escrow-display">$250.00</span>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">Payment Processing Fee</span>
+          <span class="fee-value" id="fee-processing-display">$0.00</span>
+        </div>
+        <div class="fee-total-row">
+          <span class="fee-total-label">Total Buyer Pays</span>
+          <span class="fee-total-value" id="fee-total-display">$250.00</span>
+        </div>
+        <p class="fee-note">* Flat $250 escrow fee applies to all transactions, regardless of size. Final fees confirmed before payment.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">⚖️</div>
+          Who Pays the Escrow Fee?
+        </div>
+        <div class="fee-split-options">
+          <div class="fee-split-card selected" data-value="buyer" onclick="selectFeePayer(this)">
+            <div class="fee-split-title">Buyer Pays</div>
+            <div class="fee-split-desc">The buyer covers all escrow fees on top of the transaction amount.</div>
+          </div>
+          <div class="fee-split-card" data-value="seller" onclick="selectFeePayer(this)">
+            <div class="fee-split-title">Seller Pays</div>
+            <div class="fee-split-desc">The fee is deducted from the amount paid out to the seller.</div>
+          </div>
+          <div class="fee-split-card" data-value="split" onclick="selectFeePayer(this)">
+            <div class="fee-split-title">Split 50/50</div>
+            <div class="fee-split-desc">Both parties share the escrow fee equally.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-back" onclick="prevStep(2)">← Back</button>
+        <button class="btn-next" onclick="nextStep(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 3: YOUR DETAILS ═══ -->
+    <div class="step-panel" id="panel-3">
+      <h1 class="panel-title">Your Details</h1>
+      <p class="panel-sub">Tell us your role and enter your information. Your Transaction ID will be emailed to you upon submission.</p>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">👤</div>
+          Your Role in this Transaction
+        </div>
+        <div class="role-selector">
+          <div class="role-card selected" data-value="buyer" onclick="selectRole(this)">
+            <input type="radio" name="role" class="role-radio" value="buyer" checked />
+            <div class="role-card-icon">🛒</div>
+            <div class="role-card-title">I am the Buyer</div>
+            <div class="role-card-desc">I will be sending funds into escrow and receiving goods or services.</div>
+          </div>
+          <div class="role-card" data-value="seller" onclick="selectRole(this)">
+            <input type="radio" name="role" class="role-radio" value="seller" />
+            <div class="role-card-icon">📦</div>
+            <div class="role-card-title">I am the Seller</div>
+            <div class="role-card-desc">I will be delivering goods or services and receiving funds from escrow.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">📋</div>
+          Your Details
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="my-first" placeholder="John" />
+            <span class="field-error" id="my-first-error">Required.</span>
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="my-last" placeholder="Smith" />
+            <span class="field-error" id="my-last-error">Required.</span>
+          </div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="my-email" placeholder="john@email.com" />
+            <span class="field-error" id="my-email-error">Please enter a valid email address.</span>
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="optional">(optional)</span></label>
+            <input type="tel" id="my-phone" placeholder="+1 (555) 000-0000" />
+          </div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group">
+            <label>Country</label>
+            <select id="my-country">
+              <option value="">Select country...</option>
+              <option value="US">United States</option>
+              <option value="CA">Canada</option>
+              <option value="GB">United Kingdom</option>
+              <option value="AU">Australia</option>
+              <option value="DE">Germany</option>
+              <option value="FR">France</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Account Type</label>
+            <select id="my-account-type">
+              <option value="individual">Individual</option>
+              <option value="business">Business / Company</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="company-row" style="display:none; margin-top:0.5rem;">
+          <label>Company Name</label>
+          <input type="text" id="my-company" placeholder="Acme Corp Ltd." />
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-back" onclick="prevStep(3)">← Back</button>
+        <button class="btn-next" onclick="nextStep(3)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 4: REVIEW & SUBMIT ═══ -->
+    <div class="step-panel" id="panel-4">
+      <h1 class="panel-title">Review Your Transaction</h1>
+      <p class="panel-sub">Please review all details carefully before submitting. Once submitted, your Transaction ID will be generated and you can track progress in the dashboard.</p>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">🏷️</div>
+          Transaction Summary
+        </div>
+        <div class="review-grid" id="reviewGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <div class="card-title-icon">📄</div>
+          TrustBridge Escrow Agreement
+        </div>
+        <div class="agreement-box">
+          <h4>TrustBridge Escrow Service Agreement</h4>
+          <p>By submitting this transaction, you ("the Initiating Party") agree to the following terms and conditions set forth by TrustBridge Financial Services, Inc. ("TrustBridge").</p><br>
+          <p><strong>1. Role of TrustBridge.</strong> TrustBridge acts solely as a neutral third-party escrow holder. TrustBridge does not take ownership of, or any interest in, the goods, services, or funds involved in any transaction.</p><br>
+          <p><strong>2. Fund Handling.</strong> All funds held in escrow are maintained in segregated, FDIC-insured accounts. TrustBridge will not release funds until the conditions of the transaction, as agreed to by both parties, are fulfilled or a dispute is resolved.</p><br>
+          <p><strong>3. Inspection Period.</strong> The buyer has the agreed inspection period to inspect goods or services. If no action is taken before the inspection period expires, funds will automatically be released to the seller.</p><br>
+          <p><strong>4. Dispute Resolution.</strong> In the event of a dispute, TrustBridge's professional dispute resolution team will review submitted evidence from both parties and issue a binding determination within 10 business days.</p><br>
+          <p><strong>5. Cancellation.</strong> Either party may request a cancellation prior to the seller delivering. Both parties must agree to cancel. If the buyer initiates a cancellation after delivery, the normal dispute process applies.</p><br>
+          <p><strong>6. Fees.</strong> Fees are as disclosed at the time of transaction creation and are non-refundable once a transaction is initiated, except in cases of platform error.</p>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="agree-terms" />
+          <label for="agree-terms">I have read and agree to the <a href="#">TrustBridge Escrow Agreement</a> and <a href="#">Terms of Service</a>.</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="agree-privacy" />
+          <label for="agree-privacy">I agree to the <a href="#">Privacy Policy</a> and consent to my information being used for the purpose of this transaction.</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="agree-accurate" />
+          <label for="agree-accurate">I confirm that all information I have provided is accurate and that I am authorized to initiate this transaction.</label>
+        </div>
+        <p class="field-error" id="agree-error">Please accept all agreements to continue.</p>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-back" onclick="prevStep(4)">← Back</button>
+        <button class="btn-submit" onclick="submitTransaction()">
+          🔒 Submit Transaction
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 5: PAYMENT INSTRUCTIONS ═══ -->
+    <div class="step-panel" id="panel-5">
+      <div class="success-panel">
+
+        <div class="success-icon">🔒</div>
+        <h1 class="success-title">Send Your Payment</h1>
+        <p class="success-sub">
+          Your transaction has been created. To activate escrow, send the exact USDC amount below
+          to the TrustBridge escrow wallet on the <strong>Solana network</strong>.
+          Funds will be held securely until both parties fulfil the transaction conditions.
+        </p>
+
+        <!-- TX ID -->
+        <div class="tx-id-box">
+          <div>
+            <div class="tx-id-label">Transaction ID — Save this to check your dashboard</div>
+            <div class="tx-id-value" id="generatedTxId">TBR-0000000</div>
+          </div>
+          <div class="copy-btn" onclick="copyTxId()">Copy</div>
+        </div>
+
+        <!-- Payment card -->
+        <div class="card" style="text-align:left; max-width:560px; margin:0 auto 1.5rem;">
+
+          <!-- Warning banner -->
+          <div style="
+            background: rgba(201,154,46,0.1);
+            border: 1px solid rgba(201,154,46,0.35);
+            border-radius: 10px;
+            padding: 0.9rem 1.1rem;
+            display: flex; gap: 10px; align-items: flex-start;
+            margin-bottom: 1.5rem;
+          ">
+            <span style="font-size:1rem; flex-shrink:0;">⚠️</span>
+            <p style="font-size:0.8rem; color:#7a5c00; line-height:1.6; margin:0;">
+              <strong style="color:#5a4200;">Send USDC on the Solana (SOL) network only.</strong>
+              Sending any other token or using any other network will result in permanent loss of funds.
+              TrustBridge cannot recover incorrectly sent funds.
+            </p>
+          </div>
+
+          <!-- Network & Token row -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.2rem;">
+            <div style="background:var(--off-white); border:1px solid var(--light-gray); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-size:0.72rem; font-weight:700; color:var(--text-light); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;">Network</div>
+              <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span style="font-size:1.3rem;">◎</span>
+                <span style="font-size:1rem; font-weight:700; color:var(--navy);">Solana (SOL)</span>
+              </div>
+            </div>
+            <div style="background:var(--off-white); border:1px solid var(--light-gray); border-radius:10px; padding:1rem; text-align:center;">
+              <div style="font-size:0.72rem; font-weight:700; color:var(--text-light); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;">Token</div>
+              <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+                <span style="font-size:1.3rem;">💵</span>
+                <span style="font-size:1rem; font-weight:700; color:var(--navy);">USDC</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amount to send -->
+          <div style="
+            background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+            border-radius:12px; padding:1.4rem 1.5rem;
+            margin-bottom:1.2rem;
+          ">
+            <div style="font-size:0.72rem; font-weight:700; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.5rem;">
+              Exact Amount to Send (USDC)
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem;">
+              <div id="paymentAmountDisplay" style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:white; word-break:break-all;">
+                0.00 USDC
+              </div>
+              <button onclick="copyAmount()" style="
+                background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+                border-radius:7px; color:white; font-size:0.78rem; font-weight:600;
+                padding:0.5rem 0.9rem; cursor:pointer; white-space:nowrap;
+                transition: background 0.2s; flex-shrink:0;
+              " id="copyAmtBtn">Copy</button>
+            </div>
+            <div style="font-size:0.75rem; color:rgba(255,255,255,0.35); margin-top:0.4rem;">
+              Includes $250.00 USDC escrow fee. Send this exact amount — do not round.
+            </div>
+          </div>
+
+          <!-- Wallet address -->
+          <div style="margin-bottom:0.5rem;">
+            <div style="font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:6px;">
+              TrustBridge Escrow Wallet Address
+            </div>
+            <div style="
+              background:var(--off-white); border:1.5px solid var(--light-gray);
+              border-radius:10px; padding:0.9rem 1rem;
+              display:flex; align-items:center; justify-content:space-between; gap:1rem;
+            ">
+              <code id="walletAddress" style="
+                font-size:0.78rem; color:var(--text-dark); word-break:break-all;
+                font-family:monospace; line-height:1.5; flex:1;
+              ">A7R9bY8ufHM5eUa9TUuiommJvgcsuuiTHha7ZKD3RVws</code>
+              <button onclick="copyAddress()" id="copyAddrBtn" style="
+                background:var(--blue-bright); border:none; border-radius:7px;
+                color:white; font-size:0.78rem; font-weight:600;
+                padding:0.5rem 0.9rem; cursor:pointer; white-space:nowrap;
+                transition:opacity 0.2s; flex-shrink:0;
+              ">Copy</button>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-light); margin-top:5px;">
+              ✓ Verify the full address before sending. TrustBridge will never ask you to send to a different address.
+            </div>
+          </div>
+
+        </div>
+
+        <!-- What Happens Next -->
+        <div class="card" style="text-align:left; max-width:560px; margin:0 auto 2rem;">
+          <div class="card-title"><div class="card-title-icon">📋</div>What Happens After You Send</div>
+          <div class="review-grid">
+            <div class="review-item">
+              <span class="review-key">1. You send USDC</span>
+              <span class="review-val">Transfer the exact amount above to the wallet address</span>
+            </div>
+            <div class="review-item">
+              <span class="review-key">2. We confirm receipt</span>
+              <span class="review-val">TrustBridge verifies the payment on-chain (usually within minutes)</span>
+            </div>
+            <div class="review-item">
+              <span class="review-key">3. Other party notified</span>
+              <span class="review-val">The seller is notified that funds are secured and to proceed with delivery</span>
+            </div>
+            <div class="review-item">
+              <span class="review-key">4. Inspect & approve</span>
+              <span class="review-val">You have <span id="inspectionSummary">3 days</span> to inspect before funds auto-release</span>
+            </div>
+            <div class="review-item" style="border-bottom:none;">
+              <span class="review-key">5. Funds released</span>
+              <span class="review-val">Once you approve, USDC is released to the seller minus escrow fee</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="success-actions">
+          <a href="dashboard.html" class="btn-primary-full">Track Your Transaction →</a>
+          <a href="index.html" class="btn-outline">Back to Home</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /page-wrap -->
+
+<script>
+  // ── STATE ──
+  const state = {
+    currentStep: 1,
+    maxUnlocked: 1,
+    category: null,
+    amount: 0,
+    currency: 'USD',
+    paymentMethod: '',
+    title: '',
+    description: '',
+    inspection: '3',
+    feePayer: 'buyer',
+    role: 'buyer',
+    myFirst: '', myLast: '', myEmail: '', myPhone: '', myCountry: '', myAccountType: 'individual', myCompany: ''
+  };
+
+  // ── CATEGORY SELECTION ──
+  function selectCategory(option) {
+    document.querySelectorAll('.cat-option').forEach(o => o.classList.remove('selected'));
+    option.classList.add('selected');
+    state.category = option.dataset.value;
+    document.getElementById('cat-error').classList.remove('show');
+  }
+
+  document.getElementById('categoryGrid').addEventListener('click', function(e) {
+    const option = e.target.closest('.cat-option');
+    if (option) selectCategory(option);
+  });
+
+  // ── INSPECTION SELECTION ──
+  function selectInspection(el) {
+    document.querySelectorAll('.inspection-pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    state.inspection = el.dataset.value;
+  }
+
+  // ── FEE PAYER ──
+  function selectFeePayer(el) {
+    document.querySelectorAll('.fee-split-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.feePayer = el.dataset.value;
+    updateFee();
+  }
+
+  // ── ROLE SELECTION ──
+  function selectRole(el) {
+    document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.role = el.dataset.value;
+  }
+
+  // ── ACCOUNT TYPE (show/hide company) ──
+  document.getElementById('my-account-type').addEventListener('change', function() {
+    document.getElementById('company-row').style.display = this.value === 'business' ? 'flex' : 'none';
+  });
+
+  // ── FEE CALCULATION ──
+  const ESCROW_FEE = 250;
+
+  function updateFee() {
+    const amt = parseFloat(document.getElementById('amount').value) || 0;
+    state.amount = amt;
+    const sym = getSymbol(document.getElementById('currency').value);
+
+    const method = document.getElementById('payment-method').value;
+    let procFee = 0;
+    if (method === 'card') procFee = amt * 0.029 + 0.30;
+    else if (method === 'wire') procFee = 30;
+    else if (method === 'crypto') procFee = amt * 0.01;
+
+    const total = amt + ESCROW_FEE + procFee;
+
+    document.getElementById('fee-amount-display').textContent = sym + fmt(amt);
+    document.getElementById('fee-escrow-display').textContent = sym + fmt(ESCROW_FEE);
+    document.getElementById('fee-processing-display').textContent = procFee ? sym + fmt(procFee) : 'Free';
+    document.getElementById('fee-total-display').textContent = sym + fmt(total);
+  }
+
+  function getSymbol(code) {
+    const map = { USD:'$', CAD:'CA$', GBP:'£', EUR:'€', AUD:'A$' };
+    return map[code] || '$';
+  }
+  function fmt(n) { return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  document.getElementById('currency').addEventListener('change', updateFee);
+  document.getElementById('payment-method').addEventListener('change', updateFee);
+
+  // ── STEP NAVIGATION ──
+  function goToStep(n) {
+    if (n > state.maxUnlocked) return;
+    showStep(n);
+  }
+
+  function nextStep(from) {
+    if (!validateStep(from)) return;
+    state.maxUnlocked = Math.max(state.maxUnlocked, from + 1);
+    if (from === 3) buildReview();
+    showStep(from + 1);
+  }
+
+  function prevStep(from) {
+    showStep(from - 1);
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + n).classList.add('active');
+
+    document.querySelectorAll('.step-tab').forEach(t => {
+      const s = parseInt(t.dataset.step);
+      t.classList.remove('active', 'done', 'locked');
+      if (s < n) t.classList.add('done');
+      else if (s === n) t.classList.add('active');
+      else if (s <= state.maxUnlocked) t.classList.remove('locked');
+      else t.classList.add('locked');
+    });
+
+    document.querySelectorAll('.step-tab').forEach(t => {
+      const s = parseInt(t.dataset.step);
+      const bubble = t.querySelector('.step-bubble');
+      bubble.textContent = s < n ? '✓' : s;
+    });
+
+    state.currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── VALIDATION ──
+  function validateStep(step) {
+    let ok = true;
+
+    if (step === 1) {
+      if (!state.category) {
+        document.getElementById('cat-error').classList.add('show');
+        ok = false;
+      }
+    }
+
+    if (step === 2) {
+      const amt = parseFloat(document.getElementById('amount').value);
+      if (!amt || amt <= 0) {
+        showError('amount-error', 'amount'); ok = false;
+      } else { hideError('amount-error', 'amount'); }
+
+      if (!document.getElementById('payment-method').value) {
+        showError('payment-error', 'payment-method'); ok = false;
+      } else { hideError('payment-error', 'payment-method'); }
+
+      if (!document.getElementById('tx-title').value.trim()) {
+        showError('title-error', 'tx-title'); ok = false;
+      } else { hideError('title-error', 'tx-title'); }
+    }
+
+    if (step === 3) {
+      const fields = [
+        { id: 'my-first', err: 'my-first-error' },
+        { id: 'my-last', err: 'my-last-error' },
+        { id: 'my-email', err: 'my-email-error', validate: 'email' },
+      ];
+      fields.forEach(f => {
+        const val = document.getElementById(f.id).value.trim();
+        if (!val || (f.validate === 'email' && !val.includes('@'))) {
+          showError(f.err, f.id); ok = false;
+        } else { hideError(f.err, f.id); }
+      });
+    }
+
+    return ok;
+  }
+
+  function showError(errId, inputId) {
+    document.getElementById(errId).classList.add('show');
+    if (inputId) document.getElementById(inputId)?.classList.add('error');
+  }
+  function hideError(errId, inputId) {
+    document.getElementById(errId).classList.remove('show');
+    if (inputId) document.getElementById(inputId)?.classList.remove('error');
+  }
+
+  // ── BUILD REVIEW ──
+  function buildReview() {
+    const categoryLabels = {
+      domain:'Domain Name', 'real-estate':'Real Estate', vehicle:'Motor Vehicle',
+      tech:'Tech / Software', luxury:'Luxury Goods', business:'Business Sale',
+      digital:'Digital Assets', services:'Services'
+    };
+    const paymentLabels = {
+      wire:'Wire Transfer', ach:'ACH / Bank Transfer', card:'Credit / Debit Card', crypto:'Cryptocurrency'
+    };
+    const feePayerLabels = { buyer:'Buyer Pays', seller:'Seller Pays', split:'Split 50/50' };
+    const sym = getSymbol(document.getElementById('currency').value);
+    const amt = parseFloat(document.getElementById('amount').value) || 0;
+
+    const rows = [
+      { k: 'Category', v: categoryLabels[state.category] || state.category, step: 1 },
+      { k: 'Transaction Title', v: document.getElementById('tx-title').value, step: 2 },
+      { k: 'Amount', v: sym + fmt(amt) + ' ' + document.getElementById('currency').value, step: 2 },
+      { k: 'Escrow Fee', v: '$250.00 USD (flat)', step: 2 },
+      { k: 'Payment Method', v: paymentLabels[document.getElementById('payment-method').value] || '—', step: 2 },
+      { k: 'Inspection Period', v: state.inspection + ' day(s)', step: 2 },
+      { k: 'Fee Payer', v: feePayerLabels[state.feePayer], step: 2 },
+      { k: 'Your Role', v: state.role === 'buyer' ? 'Buyer' : 'Seller', step: 3 },
+      { k: 'Your Name', v: document.getElementById('my-first').value + ' ' + document.getElementById('my-last').value, step: 3 },
+      { k: 'Your Email', v: document.getElementById('my-email').value, step: 3 },
+    ];
+
+    const grid = document.getElementById('reviewGrid');
+    grid.innerHTML = rows.map(r => `
+      <div class="review-item">
+        <span class="review-key">${r.k}</span>
+        <span class="review-val">
+          ${r.v || '<em style="color:var(--text-light)">Not provided</em>'}
+          <span class="review-edit" onclick="goToStep(${r.step})">Edit</span>
+        </span>
+      </div>
+    `).join('');
+  }
+
+  // ── SUBMIT ──
+  function submitTransaction() {
+    const checks = ['agree-terms', 'agree-privacy', 'agree-accurate'];
+    const allChecked = checks.every(id => document.getElementById(id).checked);
+    if (!allChecked) {
+      document.getElementById('agree-error').classList.add('show');
+      return;
+    }
+    document.getElementById('agree-error').classList.remove('show');
+
+    const txId = 'TBR-' + Math.floor(1000000 + Math.random() * 9000000);
+    document.getElementById('generatedTxId').textContent = txId;
+
+    const amt = parseFloat(document.getElementById('amount').value) || 0;
+    const totalUsdc = (amt + ESCROW_FEE).toFixed(2);
+    document.getElementById('paymentAmountDisplay').textContent = fmt(parseFloat(totalUsdc)) + ' USDC';
+
+    window._paymentAmount = totalUsdc;
+
+    document.getElementById('inspectionSummary').textContent = state.inspection + ' day(s)';
+
+    document.querySelectorAll('.step-tab').forEach(t => {
+      t.classList.remove('active', 'locked');
+      t.classList.add('done');
+      t.querySelector('.step-bubble').textContent = '✓';
+    });
+
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-5').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── COPY FUNCTIONS ──
+  function copyTxId() {
+    const id = document.getElementById('generatedTxId').textContent;
+    navigator.clipboard.writeText(id).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = orig, 2000);
+    });
+  }
+
+  function copyAmount() {
+    const amt = window._paymentAmount || '0.00';
+    navigator.clipboard.writeText(amt).then(() => {
+      const btn = document.getElementById('copyAmtBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+  }
+
+  function copyAddress() {
+    const addr = 'A7R9bY8ufHM5eUa9TUuiommJvgcsuuiTHha7ZKD3RVws';
+    navigator.clipboard.writeText(addr).then(() => {
+      const btn = document.getElementById('copyAddrBtn');
+      btn.textContent = 'Copied!';
+      btn.style.background = 'var(--green)';
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.style.background = 'var(--blue-bright)';
+      }, 2000);
+    });
+  }
+
+  // ── AUTO-SELECT CATEGORY FROM URL PARAM ──
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('cat');
+    if (cat) {
+      const el = document.querySelector(`.cat-option[data-value="${cat}"]`);
+      if (el) selectCategory(el);
+    }
+  });
+</script>
+</body>
+</html>
